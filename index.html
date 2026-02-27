@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hemsworld - Build The Future</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{background:#f5f7fa;color:#333;}
+header{background:#0f172a;color:white;text-align:center;padding:20px;}
+header h1{font-size:28px;}
+header p{opacity:.8;}
+.filters{display:flex;overflow-x:auto;padding:10px;background:white;gap:10px;position:sticky;top:0;z-index:100;}
+.filters button{padding:8px 15px;border:none;border-radius:20px;background:#e2e8f0;cursor:pointer;white-space:nowrap;}
+.filters button.active{background:#0f172a;color:white;}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:15px;padding:15px;}
+.card{background:white;border-radius:12px;padding:10px;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;flex-direction:column;transition:.2s;}
+.card:hover{transform:translateY(-4px);}
+.card img{width:100%;height:120px;object-fit:cover;border-radius:8px;}
+.card h3{font-size:14px;margin:8px 0;}
+.price{font-weight:600;margin-bottom:6px;}
+.card button{background:#0f172a;color:white;border:none;padding:6px;border-radius:6px;cursor:pointer;}
+.cart-btn{position:fixed;bottom:20px;right:20px;background:#0f172a;color:white;padding:15px;border-radius:50%;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);}
+.cart-btn span{background:red;padding:2px 6px;border-radius:50%;font-size:12px;position:absolute;top:-5px;right:-5px;}
+.cart{position:fixed;bottom:0;left:0;width:100%;height:85%;background:white;transform:translateY(100%);transition:.3s;overflow-y:auto;border-top-left-radius:20px;border-top-right-radius:20px;padding:15px;}
+.cart.active{transform:translateY(0);}
+.cart h2{text-align:center;margin-bottom:10px;}
+.cart-item{display:flex;justify-content:space-between;margin-bottom:10px;}
+.qty{display:flex;align-items:center;gap:5px;}
+.qty button{padding:2px 6px;}
+.total{font-weight:600;text-align:right;margin-top:10px;}
+.checkout-btn{width:100%;padding:10px;background:#0f172a;color:white;border:none;border-radius:6px;margin-top:10px;}
+form{margin-top:10px;display:none;}
+form input,form textarea{width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid #ccc;}
+.success{color:green;text-align:center;margin-top:10px;display:none;}
+.whatsapp{position:fixed;bottom:20px;left:20px;background:#25D366;color:white;padding:12px 15px;border-radius:30px;text-decoration:none;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Hemsworld</h1>
+<p>Build The Future | Jaipur, Rajasthan</p>
+</header>
+
+<div class="filters">
+<button class="active" onclick="filterProducts('All',this)">All</button>
+<button onclick="filterProducts('Ebooks',this)">Ebooks</button>
+<button onclick="filterProducts('Courses',this)">Courses</button>
+<button onclick="filterProducts('Software',this)">Software</button>
+</div>
+
+<div class="products" id="productContainer"></div>
+
+<div class="cart-btn" onclick="toggleCart()">
+🛒 <span id="cartCount">0</span>
+</div>
+
+<div class="cart" id="cart">
+<h2>Your Cart</h2>
+<div id="cartItems"></div>
+<div class="total" id="grandTotal"></div>
+<button class="checkout-btn" onclick="showForm()">Place Order</button>
+
+<form action="https://formspree.io/f/YOUR_FORM_ID" method="POST" id="orderForm">
+<input type="hidden" name="Order Summary" id="orderSummary">
+<input type="text" name="Customer Name" placeholder="Your Name" required>
+<input type="text" name="Phone Number" placeholder="Phone Number" required>
+<textarea name="Delivery Address" placeholder="Delivery Address" required></textarea>
+<textarea name="Special Instructions" placeholder="Any special instructions?"></textarea>
+<button type="submit" class="checkout-btn">Submit Order</button>
+</form>
+
+<div class="success" id="successMsg">
+Order placed! Hemsworld will contact you on WhatsApp to confirm.
+</div>
+</div>
+
+<a class="whatsapp" href="https://wa.me/917665076668" target="_blank">
+Chat on WhatsApp
+</a>
+
+<script>
+const products=[
+{name:"Digital Marketing Ebook",price:499,category:"Ebooks",image:"https://i.ibb.co/4R0wF7W/ebook1.jpg",desc:"Complete beginner guide"},
+{name:"Stock Trading Ebook",price:699,category:"Ebooks",image:"https://i.ibb.co/5W8ZcD1/ebook2.jpg",desc:"Master trading basics"},
+{name:"Forex Mastery Course",price:1999,category:"Courses",image:"https://i.ibb.co/FqzJmTT/course1.jpg",desc:"Advanced forex strategies"},
+{name:"Instagram Growth Course",price:1499,category:"Courses",image:"https://i.ibb.co/ZYW3VTp/course2.jpg",desc:"Grow to 100k followers"},
+{name:"Resume Builder Software",price:799,category:"Software",image:"https://i.ibb.co/qy6zX5N/software1.jpg",desc:"Create professional resumes"},
+{name:"Budget Planner App",price:599,category:"Software",image:"https://i.ibb.co/MDyL6QF/software2.jpg",desc:"Track expenses easily"},
+{name:"YouTube Automation Course",price:2499,category:"Courses",image:"https://i.ibb.co/dGvR8Rr/course3.jpg",desc:"Build passive income"},
+{name:"Productivity Ebook",price:399,category:"Ebooks",image:"https://i.ibb.co/z5zR5rC/ebook3.jpg",desc:"Time management secrets"}
+];
+
+let cart=JSON.parse(localStorage.getItem("cart"))||[];
+
+function renderProducts(list){
+const container=document.getElementById("productContainer");
+container.innerHTML="";
+list.forEach((p,i)=>{
+container.innerHTML+=`
+<div class="card">
+<img src="${p.image}" alt="${p.name}" loading="lazy">
+<h3>${p.name}</h3>
+<div class="price">₹${p.price}</div>
+<button onclick="addToCart(${i})">Add to Cart</button>
+</div>`;
+});
+}
+
+function filterProducts(cat,btn){
+document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+if(cat==="All") renderProducts(products);
+else renderProducts(products.filter(p=>p.category===cat));
+}
+
+function addToCart(i){
+let item=products[i];
+let existing=cart.find(c=>c.name===item.name);
+if(existing) existing.qty++;
+else cart.push({...item,qty:1});
+saveCart();
+}
+
+function saveCart(){
+localStorage.setItem("cart",JSON.stringify(cart));
+updateCart();
+}
+
+function updateCart(){
+document.getElementById("cartCount").innerText=cart.reduce((a,b)=>a+b.qty,0);
+let items=document.getElementById("cartItems");
+items.innerHTML="";
+let total=0;
+cart.forEach((c,i)=>{
+total+=c.price*c.qty;
+items.innerHTML+=`
+<div class="cart-item">
+<div>${c.name}<br>₹${c.price} x ${c.qty}</div>
+<div class="qty">
+<button onclick="changeQty(${i},-1)">-</button>
+<button onclick="changeQty(${i},1)">+</button>
+<button onclick="removeItem(${i})">x</button>
+</div>
+</div>`;
+});
+document.getElementById("grandTotal").innerText="Total: ₹"+total;
+document.getElementById("orderSummary").value=
+cart.map(c=>`${c.name} | Qty: ${c.qty} | ₹${c.price*c.qty}`).join("\n")
++`\nTotal: ₹${total}`;
+}
+
+function changeQty(i,val){
+cart[i].qty+=val;
+if(cart[i].qty<=0) cart.splice(i,1);
+saveCart();
+}
+
+function removeItem(i){
+cart.splice(i,1);
+saveCart();
+}
+
+function toggleCart(){
+document.getElementById("cart").classList.toggle("active");
+}
+
+function showForm(){
+document.getElementById("orderForm").style.display="block";
+}
+
+document.getElementById("orderForm").addEventListener("submit",function(){
+localStorage.removeItem("cart");
+cart=[];
+updateCart();
+document.getElementById("successMsg").style.display="block";
+});
+
+renderProducts(products);
+updateCart();
+</script>
+
+</body>
+</html>
